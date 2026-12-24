@@ -2,7 +2,7 @@
 
 Can sensor measurements from a semiconductor production run predict whether the run will fail quality testing?
 
-**Status:** in progress. Results are added below once the analysis has been run on the real data.
+**Status:** complete. Main finding: models showed some signal in cross-validation on early runs but almost no skill on the latest runs.
 
 ## Problem
 
@@ -20,23 +20,29 @@ The UCI SECOM dataset has 1,567 production runs, each with 590 sensor measuremen
 
 ## Results
 
-_To be completed after running the analysis on the real data. Fill in from `reports/results_summary.md`:_
+Time-ordered split: train on the first 1,096 runs (78 failures), test on the last 471 runs (26 failures, a 5.5% failure rate). Test results:
 
-| Model | ROC AUC | PR AUC | Precision | Recall | F1 |
-|---|---|---|---|---|---|
-| Baseline | TBD | TBD | TBD | TBD | TBD |
-| Logistic regression | TBD | TBD | TBD | TBD | TBD |
-| Random forest | TBD | TBD | TBD | TBD | TBD |
+| Model | ROC AUC | PR AUC | Precision | Recall | F1 | Failures caught |
+|---|---|---|---|---|---|---|
+| Baseline (no skill) | 0.500 | 0.055 | 0.055 | 1.000 | 0.105 | 26 of 26 (flags everything) |
+| Logistic regression | 0.594 | 0.070 | 0.042 | 0.038 | 0.040 | 1 of 26 |
+| Random forest | 0.554 | 0.065 | 0.000 | 0.000 | 0.000 | 0 of 26 |
+
+For a model with no skill, PR AUC equals the failure rate (0.055 on the test runs). Within the training period, 5-fold cross-validation looked better for the random forest (ROC AUC 0.761, PR AUC 0.192, F1 0.273), so the models do find some structure in earlier runs. See `reports/results_summary.md` for all numbers and `reports/figures/` for the charts.
 
 ## Conclusion
 
-_TBD._
+On the most recent runs, neither model predicts failures usefully. Logistic regression is slightly above chance on ranking (ROC AUC 0.594) but catches 1 of 26 failures at its chosen threshold, and the random forest catches none. The gap between cross-validation on earlier runs and the time-ordered test is consistent with the process changing over time (drift), so patterns learned from early runs do not carry over to later ones. This is why the time-ordered split matters: a random split would have reported the more flattering cross-validation figures.
+
+I would not deploy either model. A practical next step would be to look at drift directly (for example, how key sensors change across the period) and to test rolling retraining.
 
 ## Limitations
 
 - Only 104 failures in total, so test-set metrics are noisy.
 - Sensor names are anonymised, so feature importance cannot be tied to a physical cause.
 - One time-ordered split. Results may change with a different cut point.
+- Drift is a likely explanation for the drop on later runs, but I have not tested it directly.
+- Exact numbers can differ slightly between library versions.
 
 ## Project structure
 
